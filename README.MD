@@ -310,7 +310,7 @@ Across both usage types, at most **one epoch is open** and at most **one Quorum 
 ### Closing, cancelling and recreating
 
 - **Closing.** An epoch closes automatically once every partner has submitted every required cell. Required means every cell of the grid except those of ignored metrics. After that, no further data is accepted and the totals are final.
-- **Cancelling.** An administrator can cancel an open epoch and give an optional reason, which partners will see. Data already stored is kept, but no further key exchange or submissions are accepted.
+- **Cancelling.** An administrator can cancel an open epoch and give an optional reason, which partners will see. Data already stored is kept, but no further key exchange or submissions are accepted. Cancelling a Quorum Check period also cancels its open epoch, with the same reason, so it no longer blocks the next epoch. Both are available on the Admin page: from the Step 1 and Step 2 period cards, the quarter rows, the selected epoch and the History tables.
 - **Recreating.** If something goes wrong, for example a partner lost its key by changing browser, an administrator can recreate the epoch. This cancels the epoch and creates a replacement with the same partners and the same months, with a new key exchange. Partners who open the old epoch are pointed to the replacement.
 
 Partners keep seeing a cancelled epoch for 30 days. Closed epochs stay in their history.
@@ -483,7 +483,7 @@ All routes start with `/api`. Calls that relate to a key exchange name exactly o
 |---|---|---|---|
 | POST | `/api/admin/quorum-periods` | Admin | Open a Quorum Check period |
 | GET | `/api/admin/quorum-periods` | Admin | List periods, with the next quarter and any reason it is blocked |
-| POST | `/api/admin/quorum-periods/{id}/cancel` | Admin | Cancel a period |
+| POST | `/api/admin/quorum-periods/{id}/cancel` | Admin | Cancel a period and its open epoch, with an optional reason |
 | POST | `/api/admin/quorum-periods/{id}/next-epoch` | Admin | Create the period's next quarterly epoch |
 | GET | `/api/admin/epochs` | Admin | List all epochs |
 | GET | `/api/admin/epochs/{id}` | Admin | Epoch detail: partners, quorum outcome, missing cells and totals |

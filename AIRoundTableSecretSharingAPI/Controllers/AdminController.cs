@@ -328,7 +328,8 @@ public class AdminController : ControllerBase
     }
 
     /// <summary>
-    /// Cancels a Quorum Check period. Its epochs keep the answers already given; no new epochs can be created in it.
+    /// Cancels a Quorum Check period and its open epoch, with the same reason. Its epochs keep the answers and
+    /// submissions already given; no new epochs can be created in it.
     /// </summary>
     [HttpPost("quorum-periods/{periodId:int}/cancel")]
     [ProducesResponseType(typeof(QuorumPeriodSummary), 200)]
@@ -342,8 +343,26 @@ public class AdminController : ControllerBase
         if (period.IsCancelled)
             return Conflict(new { error = "This period is already cancelled.", code = "already-cancelled" });
 
-        await _quorumRepo.CancelPeriodAsync(periodId, NormalizeReason(request?.Reason));
-        _logger.LogWarning("Quorum Check period {PeriodId} cancelled by {User}", periodId, User.Identity?.Name ?? "unknown");
+        var openEpochs = new List<ProducerEpoch>();
+        foreach (var e in (await _producerRepo.GetAllEpochsAsync()).Where(e => e.QuorumPeriodId == periodId))
+        {
+            // Closing is recorded lazily; a fully submitted epoch is closed, not cancelled
+            await EpochLifecycle.CloseIfCompleteAsync(e, _submissionRepo, _producerRepo, _quorumRepo);
+            if (!e.IsClosed && !e.IsCancelled)
+                openEpochs.Add(e);
+        }
+
+        var reason = NormalizeReason(request?.Reason);
+        await using (var tx = await _db.Database.BeginTransactionAsync())
+        {
+            await _quorumRepo.CancelPeriodAsync(periodId, reason);
+            foreach (var e in openEpochs)
+                await _producerRepo.CancelEpochAsync(e.EpochId, reason, null);
+            await tx.CommitAsync();
+        }
+
+        _logger.LogWarning("Quorum Check period {PeriodId} cancelled by {User}, with open epochs [{EpochIds}]",
+            periodId, User.Identity?.Name ?? "unknown", string.Join(", ", openEpochs.Select(e => e.EpochId)));
         return Ok(new QuorumPeriodSummary((await _quorumRepo.GetPeriodAsync(periodId))!));
     }
 

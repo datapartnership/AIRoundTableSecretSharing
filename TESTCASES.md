@@ -386,6 +386,16 @@ This test executes the full protocol in sequence and validates the final aggrega
 **When** the admin cancels it and opens a new one  
 **Then** the new period is created, and within one poll (about 5 s) its partners see it on the Quorum page with empty answers and a "A new Quorum Check was opened" notice
 
+### TC-QUORUM-ACTIVE-04 — Cancelling a period cancels its open epoch
+**Given** a period whose Quorum Check is complete and whose latest epoch is open  
+**When** an admin clicks "Cancel period" on its Step 2 card, enters a reason and confirms (or calls `POST /api/admin/quorum-periods/{id}/cancel` with `{"reason": "..."}`)  
+**Then** the period and the open epoch are both cancelled with that reason, closed epochs of the period are unchanged, and creating an epoch in another period is no longer refused with `epoch-open`
+
+### TC-QUORUM-ACTIVE-05 — Cancel controls on the Admin page
+**Given** an open epoch in a period  
+**When** the admin clicks "Cancel" on its quarter row in Step 2 or in the History epochs table  
+**Then** an on-page confirmation with an optional reason appears (no browser dialog); confirming cancels the epoch and its status changes to Cancelled without reloading the page
+
 ### TC-QUORUM-ACTIVE-03 — Partners are kept on the Quorum page
 **Given** a partner in the active period, before or after submitting their answers  
 **When** they open `/`, `/epochs`, `/api` or `/chat`  
